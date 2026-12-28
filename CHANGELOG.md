@@ -3,6 +3,14 @@
 All notable changes to this project will be documented in this file.
 This project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Documentation
+
+- `PairStorage` and the README now explain that collections from other crates
+  need a newtype, with a tested `heapless::Vec` example. The previous wording
+  suggested a direct implementation, which Rust's orphan rule forbids.
+
 ## [0.9.0] - 2026-12-28
 
 [0.9.0]: https://github.com/sunsided/query-string-builder/releases/tag/v0.9.0

@@ -13,8 +13,34 @@ pub type Pair<'a> = (Part<'a>, Part<'a>);
 ///
 /// Implemented for [`Vec`] (the default, growable storage) and for
 /// [`InlinePairs`] (fixed-capacity storage living inline, e.g. on the stack).
-/// Implement it for other collections — such as `heapless::Vec` or
-/// `arrayvec::ArrayVec` — to plug them into the builder.
+/// To plug in a collection from another crate, such as `heapless::Vec` or
+/// `arrayvec::ArrayVec`, implement it for a newtype around that collection.
+///
+/// ## Example
+///
+/// ```
+/// use query_string_builder::{Pair, PairStorage, QueryString};
+///
+/// struct HeaplessPairs<'a, const N: usize>(heapless::Vec<Pair<'a>, N>);
+///
+/// impl<'a, const N: usize> PairStorage<'a> for HeaplessPairs<'a, N> {
+///     fn as_slice(&self) -> &[Pair<'a>] {
+///         &self.0
+///     }
+///
+///     fn try_push(&mut self, pair: Pair<'a>) -> Result<(), Pair<'a>> {
+///         self.0.push(pair)
+///     }
+/// }
+///
+/// let answer = 42;
+/// let mut qs = QueryString::with_storage(HeaplessPairs::<2>(heapless::Vec::new()))
+///     .with("q", "apple")
+///     .with("answer", &answer);
+///
+/// assert!(qs.try_push("full", "yes").is_err());
+/// assert_eq!(qs.to_string(), "?q=apple&answer=42");
+/// ```
 pub trait PairStorage<'a> {
     /// Returns the stored pairs in insertion order.
     fn as_slice(&self) -> &[Pair<'a>];
