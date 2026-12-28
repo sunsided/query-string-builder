@@ -828,15 +828,15 @@ mod tests {
             ("semicolon", ";", ";"),
             ("question_mark", "?", "?"),
             ("at", "@", "@"),
-            ("left_bracket", "[", "["),
-            ("backslash", "\\", "\\"),
-            ("right_bracket", "]", "]"),
-            ("caret", "^", "^"),
+            ("left_bracket", "[", "%5B"),
+            ("backslash", "\\", "%5C"),
+            ("right_bracket", "]", "%5D"),
+            ("caret", "^", "%5E"),
             ("underscore", "_", "_"),
-            ("grave", "^", "^"),
-            ("left_curly", "{", "{"),
-            ("pipe", "|", "|"),
-            ("right_curly", "}", "}"),
+            ("grave", "`", "%60"),
+            ("left_curly", "{", "%7B"),
+            ("pipe", "|", "%7C"),
+            ("right_curly", "}", "%7D"),
         ];
 
         let mut qs = QueryString::new();

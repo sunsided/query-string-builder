@@ -146,7 +146,7 @@ proptest! {
         let rendered = qs.to_string();
         let body = rendered.strip_prefix('?').expect("leading '?'");
 
-        for forbidden in [' ', '"', '#', '<', '>', '+'] {
+        for forbidden in [' ', '"', '#', '<', '>', '+', '[', '\\', ']', '^', '`', '{', '|', '}'] {
             prop_assert!(!body.contains(forbidden), "raw {forbidden:?} in {body:?}");
         }
         prop_assert!(body.chars().all(|c| !c.is_control()), "raw control char in {body:?}");

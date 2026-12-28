@@ -5,6 +5,12 @@ This project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Changed (breaking)
+
+- `[`, `\`, `]`, `^`, `` ` ``, `{`, `|` and `}` are now percent-encoded in keys
+  and values. RFC 3986 does not allow them unescaped in a query, and strict
+  servers reject such requests.
+
 ### Internal
 
 - CI runs on every change, and also runs clippy and checks the MSRV. Coverage
