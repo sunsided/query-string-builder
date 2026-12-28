@@ -24,7 +24,9 @@ enum Repr<'a> {
     /// A plain string slice.
     Str(&'a str),
     /// Any other borrowed [`Display`] value, rendered on demand.
-    Display(&'a dyn Display),
+    ///
+    /// `Sync` makes the builder `Send` and `Sync`.
+    Display(&'a (dyn Display + Sync)),
 }
 
 impl Display for Part<'_> {
@@ -100,9 +102,9 @@ impl Part<'_> {
 
 /// Conversion into a borrowed query string [`Part`].
 ///
-/// Implemented for `&str` and for `&T` of any [`Display`] type, so string
-/// literals, `&String`, `&i32`, `&bool` etc. can all be passed to
-/// [`QueryString`]'s methods directly.
+/// Implemented for `&str` and for `&T` of any [`Display`] type that is
+/// [`Sync`], so string literals, `&String`, `&i32`, `&bool` etc. can all be
+/// passed to [`QueryString`]'s methods directly.
 pub trait IntoPart<'a> {
     /// Performs the conversion.
     fn into_part(self) -> Part<'a>;
@@ -114,7 +116,7 @@ impl<'a> IntoPart<'a> for &'a str {
     }
 }
 
-impl<'a, T: Display> IntoPart<'a> for &'a T {
+impl<'a, T: Display + Sync> IntoPart<'a> for &'a T {
     fn into_part(self) -> Part<'a> {
         Part(Repr::Display(self))
     }
@@ -134,6 +136,10 @@ impl<'a, T: Display> IntoPart<'a> for &'a T {
 /// If you need a builder without a lifetime parameter — e.g. to store it in a
 /// struct or return it from a function that owns the values — use
 /// [`QueryStringOwned`] or convert via [`into_owned`](Self::into_owned).
+///
+/// The builder is [`Send`] and [`Sync`], so it can be held across an `.await`.
+/// Values therefore have to be [`Sync`]; for others, such as `&Rc<T>`, use
+/// [`QueryStringOwned`].
 ///
 /// ## Example
 ///
@@ -679,6 +685,18 @@ mod core_tests {
         let rendered = core::str::from_utf8(&out.bytes[..out.len]).unwrap();
         assert_eq!(rendered, "?q=%F0%9F%8D%8E%20apple&answer=42");
         assert_eq!(qs.encoded_len(), rendered.len());
+    }
+
+    #[test]
+    fn test_send_and_sync() {
+        fn assert_send_sync<T: Send + Sync>(_: &T) {}
+
+        let answer = 42;
+        assert_send_sync(
+            &QueryString::with_storage(InlinePairs::<1>::new()).with("answer", &answer),
+        );
+        #[cfg(feature = "alloc")]
+        assert_send_sync(&QueryString::new().with("answer", &answer));
     }
 
     #[test]
