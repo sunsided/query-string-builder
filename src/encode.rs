@@ -14,7 +14,7 @@ use percent_encoding::utf8_percent_encode;
 /// individual bytes, so encoding chunk by chunk is equivalent to encoding
 /// the whole rendered string at once.
 pub(crate) struct EncodeWriter<'w, W: Write + ?Sized> {
-    inner: &'w mut W,
+    pub(crate) inner: &'w mut W,
 }
 
 impl<W: Write + ?Sized> Write for EncodeWriter<'_, W> {
