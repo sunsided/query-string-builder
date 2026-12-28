@@ -5,11 +5,20 @@ This project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Changed (breaking)
+
+- `Part` is now an opaque struct instead of an enum with public variants.
+
 ### Documentation
 
 - `PairStorage` and the README now explain that collections from other crates
   need a newtype, with a tested `heapless::Vec` example. The previous wording
   suggested a direct implementation, which Rust's orphan rule forbids.
+
+### Migration
+
+- Replace `Part::Str(s)` and `Part::Display(d)` with `s.into_part()` and
+  `d.into_part()`.
 
 ## [0.9.0] - 2026-12-28
 

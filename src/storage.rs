@@ -87,7 +87,7 @@ pub struct InlinePairs<'a, const N: usize> {
 
 impl<const N: usize> InlinePairs<'_, N> {
     /// Placeholder for unused slots; never observable through [`PairStorage`].
-    const EMPTY: Pair<'static> = (Part::Str(""), Part::Str(""));
+    const EMPTY: Pair<'static> = (Part::EMPTY, Part::EMPTY);
 
     /// Creates empty inline storage.
     pub const fn new() -> Self {
@@ -139,21 +139,30 @@ impl Error for CapacityError {}
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::IntoPart;
 
     #[test]
     fn test_inline_push_until_full() {
         let mut storage = InlinePairs::<1>::new();
         assert!(storage.as_slice().is_empty());
-        assert!(storage.try_push((Part::Str("a"), Part::Str("1"))).is_ok());
+        assert!(storage.try_push(("a".into_part(), "1".into_part())).is_ok());
         assert_eq!(storage.as_slice().len(), 1);
-        assert!(storage.try_push((Part::Str("b"), Part::Str("2"))).is_err());
+        assert!(
+            storage
+                .try_push(("b".into_part(), "2".into_part()))
+                .is_err()
+        );
         assert_eq!(storage.as_slice().len(), 1);
     }
 
     #[test]
     fn test_inline_zero_capacity() {
         let mut storage = InlinePairs::<0>::default();
-        assert!(storage.try_push((Part::Str("a"), Part::Str("1"))).is_err());
+        assert!(
+            storage
+                .try_push(("a".into_part(), "1".into_part()))
+                .is_err()
+        );
     }
 
     #[test]

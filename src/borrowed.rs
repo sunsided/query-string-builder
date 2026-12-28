@@ -16,7 +16,11 @@ use core::marker::PhantomData;
 /// You usually don't interact with this type directly; it is produced by the
 /// [`IntoPart`] conversions accepted by [`QueryString`]'s methods.
 #[derive(Clone, Copy)]
-pub enum Part<'a> {
+pub struct Part<'a>(Repr<'a>);
+
+/// The private representation of a [`Part`].
+#[derive(Clone, Copy)]
+enum Repr<'a> {
     /// A plain string slice.
     Str(&'a str),
     /// Any other borrowed [`Display`] value, rendered on demand.
@@ -25,9 +29,9 @@ pub enum Part<'a> {
 
 impl Display for Part<'_> {
     fn fmt(&self, f: &mut Formatter<'_>) -> fmt::Result {
-        match self {
-            Part::Str(s) => Display::fmt(s, f),
-            Part::Display(d) => Display::fmt(d, f),
+        match self.0 {
+            Repr::Str(s) => Display::fmt(s, f),
+            Repr::Display(d) => Display::fmt(d, f),
         }
     }
 }
@@ -36,9 +40,9 @@ impl Display for Part<'_> {
 /// implementation would, without allocating.
 impl Debug for Part<'_> {
     fn fmt(&self, f: &mut Formatter<'_>) -> fmt::Result {
-        match self {
-            Part::Str(s) => Debug::fmt(s, f),
-            Part::Display(d) => {
+        match self.0 {
+            Repr::Str(s) => Debug::fmt(s, f),
+            Repr::Display(d) => {
                 f.write_char('"')?;
                 write!(DebugEscapeWriter { inner: f }, "{d}")?;
                 f.write_char('"')
@@ -71,12 +75,15 @@ impl Write for DebugEscapeWriter<'_, '_> {
 }
 
 impl Part<'_> {
+    /// An empty string slice.
+    pub(crate) const EMPTY: Part<'static> = Part(Repr::Str(""));
+
     /// Writes this part into the formatter, percent-encoded, without
     /// allocating intermediate strings.
     fn write_encoded_to(&self, f: &mut Formatter<'_>) -> fmt::Result {
-        match self {
-            Part::Str(s) => EncodeWriter { inner: f }.write_str(s),
-            Part::Display(d) => write_encoded(f, *d),
+        match self.0 {
+            Repr::Str(s) => EncodeWriter { inner: f }.write_str(s),
+            Repr::Display(d) => write_encoded(f, d),
         }
     }
 
@@ -84,9 +91,9 @@ impl Part<'_> {
     ///
     /// [`Display`] values are formatted into a byte counter, not a buffer.
     fn encoded_len(&self) -> usize {
-        match self {
-            Part::Str(s) => encoded_str_len(s),
-            Part::Display(d) => encoded_len(*d),
+        match self.0 {
+            Repr::Str(s) => encoded_str_len(s),
+            Repr::Display(d) => encoded_len(d),
         }
     }
 }
@@ -103,13 +110,13 @@ pub trait IntoPart<'a> {
 
 impl<'a> IntoPart<'a> for &'a str {
     fn into_part(self) -> Part<'a> {
-        Part::Str(self)
+        Part(Repr::Str(self))
     }
 }
 
 impl<'a, T: Display> IntoPart<'a> for &'a T {
     fn into_part(self) -> Part<'a> {
-        Part::Display(self)
+        Part(Repr::Display(self))
     }
 }
 
