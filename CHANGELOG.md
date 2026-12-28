@@ -3,6 +3,24 @@
 All notable changes to this project will be documented in this file.
 This project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Changed (breaking)
+
+- `[`, `\`, `]`, `^`, `` ` ``, `{`, `|` and `}` are now percent-encoded in keys
+  and values. RFC 3986 does not allow them unescaped in a query, and strict
+  servers reject such requests.
+
+### Fixed
+
+- `QueryStringOwned::push` no longer leaves a partial pair in the buffer when
+  it panics because a `Display` implementation returned an error.
+
+### Internal
+
+- CI runs on every change, and also runs clippy and checks the MSRV. Coverage
+  uploads no longer fail pull requests that have no access to the token.
+
 ## [0.8.0] - 2026-10-28
 
 [0.8.0]: https://github.com/sunsided/query-string-builder/releases/tag/v0.8.0

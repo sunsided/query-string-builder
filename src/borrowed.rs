@@ -1,9 +1,8 @@
 //! The borrowing, zero-allocation query string builder.
 
-use crate::QUERY;
 #[cfg(feature = "alloc")]
 use crate::QueryStringOwned;
-use crate::encode::{encoded_len, encoded_str_len, write_encoded};
+use crate::encode::{EncodeWriter, encoded_len, encoded_str_len, write_encoded};
 #[cfg(feature = "alloc")]
 use crate::storage::InlinePairs;
 use crate::storage::{CapacityError, Pair, PairStorage};
@@ -11,7 +10,6 @@ use crate::storage::{CapacityError, Pair, PairStorage};
 use alloc::{string::String, vec::Vec};
 use core::fmt::{self, Debug, Display, Formatter, Write};
 use core::marker::PhantomData;
-use percent_encoding::utf8_percent_encode;
 
 /// A borrowed key or value of a query string pair.
 ///
@@ -77,12 +75,7 @@ impl Part<'_> {
     /// allocating intermediate strings.
     fn write_encoded_to(&self, f: &mut Formatter<'_>) -> fmt::Result {
         match self {
-            Part::Str(s) => {
-                for piece in utf8_percent_encode(s, QUERY) {
-                    f.write_str(piece)?;
-                }
-                Ok(())
-            }
+            Part::Str(s) => EncodeWriter { inner: f }.write_str(s),
             Part::Display(d) => write_encoded(f, *d),
         }
     }
@@ -198,9 +191,6 @@ impl Default for QueryString<'_> {
         Self::new()
     }
 }
-
-/// The panic message of the infallible methods when storage is full.
-const STORAGE_FULL: &str = "query string pair storage is full";
 
 #[cfg(feature = "alloc")]
 impl<'a> QueryString<'a> {
@@ -397,7 +387,7 @@ impl<'a, S: PairStorage<'a>> QueryString<'a, S> {
     {
         match self.try_push(key, value) {
             Ok(this) => this,
-            Err(CapacityError) => panic!("{STORAGE_FULL}"),
+            Err(CapacityError) => panic!("{CapacityError}"),
         }
     }
 
@@ -495,7 +485,7 @@ impl<'a, S: PairStorage<'a>> QueryString<'a, S> {
     pub fn append<T: PairStorage<'a>>(&mut self, other: QueryString<'a, T>) {
         for &pair in other.pairs.as_slice() {
             if self.pairs.try_push(pair).is_err() {
-                panic!("{STORAGE_FULL}");
+                panic!("{CapacityError}");
             }
         }
     }
@@ -828,15 +818,15 @@ mod tests {
             ("semicolon", ";", ";"),
             ("question_mark", "?", "?"),
             ("at", "@", "@"),
-            ("left_bracket", "[", "["),
-            ("backslash", "\\", "\\"),
-            ("right_bracket", "]", "]"),
-            ("caret", "^", "^"),
+            ("left_bracket", "[", "%5B"),
+            ("backslash", "\\", "%5C"),
+            ("right_bracket", "]", "%5D"),
+            ("caret", "^", "%5E"),
             ("underscore", "_", "_"),
-            ("grave", "^", "^"),
-            ("left_curly", "{", "{"),
-            ("pipe", "|", "|"),
-            ("right_curly", "}", "}"),
+            ("grave", "`", "%60"),
+            ("left_curly", "{", "%7B"),
+            ("pipe", "|", "%7C"),
+            ("right_curly", "}", "%7D"),
         ];
 
         let mut qs = QueryString::new();

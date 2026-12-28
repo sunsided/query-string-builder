@@ -108,4 +108,13 @@ pub(crate) const QUERY: &AsciiSet = &CONTROLS
     .add(b'%')
     .add(b'&')
     .add(b'=')
-    .add(b'+');
+    .add(b'+')
+    // RFC 3986 does not allow these characters unescaped in a query, and strict servers reject them.
+    .add(b'[')
+    .add(b'\\')
+    .add(b']')
+    .add(b'^')
+    .add(b'`')
+    .add(b'{')
+    .add(b'|')
+    .add(b'}');

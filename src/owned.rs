@@ -150,11 +150,16 @@ impl QueryStringOwned {
     /// );
     /// ```
     pub fn push<K: Display, V: Display>(&mut self, key: K, value: V) -> &mut Self {
+        let start = self.buf.len();
         self.buf.push(if self.len == 0 { '?' } else { '&' });
-        write_encoded(&mut self.buf, &key)
+        let result = write_encoded(&mut self.buf, &key)
             .and_then(|()| self.buf.write_char('='))
-            .and_then(|()| write_encoded(&mut self.buf, &value))
-            .expect("a Display implementation returned an error unexpectedly");
+            .and_then(|()| write_encoded(&mut self.buf, &value));
+        if result.is_err() {
+            // Drop the partial pair, so the builder stays valid if the panic is caught.
+            self.buf.truncate(start);
+        }
+        result.expect("a Display implementation returned an error unexpectedly");
         self.len += 1;
         self
     }
@@ -433,53 +438,21 @@ mod tests {
     }
 
     #[test]
-    fn test_characters() {
-        let tests = vec![
-            ("space", " ", "%20"),
-            ("double_quote", "\"", "%22"),
-            ("hash", "#", "%23"),
-            ("less_than", "<", "%3C"),
-            ("equals", "=", "%3D"),
-            ("greater_than", ">", "%3E"),
-            ("percent", "%", "%25"),
-            ("ampersand", "&", "%26"),
-            ("plus", "+", "%2B"),
-            //
-            ("dollar", "$", "$"),
-            ("single_quote", "'", "'"),
-            ("comma", ",", ","),
-            ("forward_slash", "/", "/"),
-            ("colon", ":", ":"),
-            ("semicolon", ";", ";"),
-            ("question_mark", "?", "?"),
-            ("at", "@", "@"),
-            ("left_bracket", "[", "["),
-            ("backslash", "\\", "\\"),
-            ("right_bracket", "]", "]"),
-            ("caret", "^", "^"),
-            ("underscore", "_", "_"),
-            ("grave", "^", "^"),
-            ("left_curly", "{", "{"),
-            ("pipe", "|", "|"),
-            ("right_curly", "}", "}"),
-        ];
-
-        let mut qs = QueryStringOwned::new();
-        for (key, value, _) in &tests {
-            qs.push(key, value);
-        }
-
-        let mut expected = String::new();
-        for (i, (key, _, value)) in tests.iter().enumerate() {
-            if i > 0 {
-                expected.push('&');
+    fn test_failed_push_leaves_builder_unchanged() {
+        struct Failing;
+        impl Display for Failing {
+            fn fmt(&self, f: &mut Formatter<'_>) -> fmt::Result {
+                f.write_str("half")?;
+                Err(fmt::Error)
             }
-            expected.push_str(&format!("{key}={value}"));
         }
 
-        assert_eq!(
-            format!("https://example.com/{qs}"),
-            format!("https://example.com/?{expected}")
-        );
+        let mut qs = QueryStringOwned::new().with("a", 1);
+        let result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+            qs.push("k", Failing);
+        }));
+        assert!(result.is_err());
+        assert_eq!(qs.as_str(), "?a=1");
+        assert_eq!(qs.with("b", 2).as_str(), "?a=1&b=2");
     }
 }
