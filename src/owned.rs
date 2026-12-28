@@ -150,11 +150,16 @@ impl QueryStringOwned {
     /// );
     /// ```
     pub fn push<K: Display, V: Display>(&mut self, key: K, value: V) -> &mut Self {
+        let start = self.buf.len();
         self.buf.push(if self.len == 0 { '?' } else { '&' });
-        write_encoded(&mut self.buf, &key)
+        let result = write_encoded(&mut self.buf, &key)
             .and_then(|()| self.buf.write_char('='))
-            .and_then(|()| write_encoded(&mut self.buf, &value))
-            .expect("a Display implementation returned an error unexpectedly");
+            .and_then(|()| write_encoded(&mut self.buf, &value));
+        if result.is_err() {
+            // Drop the partial pair, so the builder stays valid if the panic is caught.
+            self.buf.truncate(start);
+        }
+        result.expect("a Display implementation returned an error unexpectedly");
         self.len += 1;
         self
     }
@@ -430,5 +435,24 @@ mod tests {
         let ptr = qs.as_str().as_ptr();
         let qs = qs.with("q", "apple").with("n", 42);
         assert_eq!(qs.as_str().as_ptr(), ptr);
+    }
+
+    #[test]
+    fn test_failed_push_leaves_builder_unchanged() {
+        struct Failing;
+        impl Display for Failing {
+            fn fmt(&self, f: &mut Formatter<'_>) -> fmt::Result {
+                f.write_str("half")?;
+                Err(fmt::Error)
+            }
+        }
+
+        let mut qs = QueryStringOwned::new().with("a", 1);
+        let result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+            qs.push("k", Failing);
+        }));
+        assert!(result.is_err());
+        assert_eq!(qs.as_str(), "?a=1");
+        assert_eq!(qs.with("b", 2).as_str(), "?a=1&b=2");
     }
 }

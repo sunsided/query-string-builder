@@ -11,6 +11,11 @@ This project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   and values. RFC 3986 does not allow them unescaped in a query, and strict
   servers reject such requests.
 
+### Fixed
+
+- `QueryStringOwned::push` no longer leaves a partial pair in the buffer when
+  it panics because a `Display` implementation returned an error.
+
 ### Internal
 
 - CI runs on every change, and also runs clippy and checks the MSRV. Coverage
