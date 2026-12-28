@@ -3,7 +3,9 @@
 All notable changes to this project will be documented in this file.
 This project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [0.9.0] - 2026-12-28
+
+[0.9.0]: https://github.com/sunsided/query-string-builder/releases/tag/v0.9.0
 
 ### Changed (breaking)
 
@@ -20,6 +22,12 @@ This project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 - CI runs on every change, and also runs clippy and checks the MSRV. Coverage
   uploads no longer fail pull requests that have no access to the token.
+
+### Migration
+
+- Code that compares, caches or signs the rendered query string sees different
+  output for values containing the newly encoded characters. The decoded values
+  are unchanged.
 
 ## [0.8.0] - 2026-10-28
 
