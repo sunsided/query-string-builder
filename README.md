@@ -67,8 +67,9 @@ assert_eq!(qs.to_string(), "?q=apple&answer=42");
 ```
 
 Any other collection — e.g. `heapless::Vec` or `arrayvec::ArrayVec` — can be
-plugged in by implementing `PairStorage` and passing it to
-`QueryString::with_storage`.
+plugged in by wrapping it in a newtype that implements `PairStorage` and passing
+that to `QueryString::with_storage`; the `PairStorage` documentation has an
+example.
 
 ## `no_std`
 

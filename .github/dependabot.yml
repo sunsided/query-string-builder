@@ -25,6 +25,6 @@ updates:
     # test and benchmark tooling by name; everything else falls through.
     groups:
       cargo-dev-dependencies:
-        patterns: ["criterion", "proptest"]
+        patterns: ["criterion", "heapless", "proptest"]
       cargo-dependencies:
         patterns: ["*"]

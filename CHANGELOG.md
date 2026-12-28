@@ -3,6 +3,29 @@
 All notable changes to this project will be documented in this file.
 This project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Changed (breaking)
+
+- `QueryString` is now `Send` and `Sync`, so it can be held across an `.await`
+  in a spawned task. In return, `IntoPart` is only implemented for `&T` where
+  `T: Display + Sync`.
+- `Part` is now an opaque struct instead of an enum with public variants.
+
+### Documentation
+
+- `PairStorage` and the README now explain that collections from other crates
+  need a newtype, with a tested `heapless::Vec` example. The previous wording
+  suggested a direct implementation, which Rust's orphan rule forbids.
+
+### Migration
+
+- Pass values that are not `Sync`, such as `&Rc<T>`, to `QueryStringOwned`, or
+  borrow the inner value if it is `Sync`. Generic code passing `&T` to
+  `QueryString` needs a `T: Display + Sync` bound.
+- Replace `Part::Str(s)` and `Part::Display(d)` with `s.into_part()` and
+  `d.into_part()`.
+
 ## [0.9.0] - 2026-12-28
 
 [0.9.0]: https://github.com/sunsided/query-string-builder/releases/tag/v0.9.0

@@ -13,8 +13,34 @@ pub type Pair<'a> = (Part<'a>, Part<'a>);
 ///
 /// Implemented for [`Vec`] (the default, growable storage) and for
 /// [`InlinePairs`] (fixed-capacity storage living inline, e.g. on the stack).
-/// Implement it for other collections — such as `heapless::Vec` or
-/// `arrayvec::ArrayVec` — to plug them into the builder.
+/// To plug in a collection from another crate, such as `heapless::Vec` or
+/// `arrayvec::ArrayVec`, implement it for a newtype around that collection.
+///
+/// ## Example
+///
+/// ```
+/// use query_string_builder::{Pair, PairStorage, QueryString};
+///
+/// struct HeaplessPairs<'a, const N: usize>(heapless::Vec<Pair<'a>, N>);
+///
+/// impl<'a, const N: usize> PairStorage<'a> for HeaplessPairs<'a, N> {
+///     fn as_slice(&self) -> &[Pair<'a>] {
+///         &self.0
+///     }
+///
+///     fn try_push(&mut self, pair: Pair<'a>) -> Result<(), Pair<'a>> {
+///         self.0.push(pair)
+///     }
+/// }
+///
+/// let answer = 42;
+/// let mut qs = QueryString::with_storage(HeaplessPairs::<2>(heapless::Vec::new()))
+///     .with("q", "apple")
+///     .with("answer", &answer);
+///
+/// assert!(qs.try_push("full", "yes").is_err());
+/// assert_eq!(qs.to_string(), "?q=apple&answer=42");
+/// ```
 pub trait PairStorage<'a> {
     /// Returns the stored pairs in insertion order.
     fn as_slice(&self) -> &[Pair<'a>];
@@ -61,7 +87,7 @@ pub struct InlinePairs<'a, const N: usize> {
 
 impl<const N: usize> InlinePairs<'_, N> {
     /// Placeholder for unused slots; never observable through [`PairStorage`].
-    const EMPTY: Pair<'static> = (Part::Str(""), Part::Str(""));
+    const EMPTY: Pair<'static> = (Part::EMPTY, Part::EMPTY);
 
     /// Creates empty inline storage.
     pub const fn new() -> Self {
@@ -113,21 +139,30 @@ impl Error for CapacityError {}
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::IntoPart;
 
     #[test]
     fn test_inline_push_until_full() {
         let mut storage = InlinePairs::<1>::new();
         assert!(storage.as_slice().is_empty());
-        assert!(storage.try_push((Part::Str("a"), Part::Str("1"))).is_ok());
+        assert!(storage.try_push(("a".into_part(), "1".into_part())).is_ok());
         assert_eq!(storage.as_slice().len(), 1);
-        assert!(storage.try_push((Part::Str("b"), Part::Str("2"))).is_err());
+        assert!(
+            storage
+                .try_push(("b".into_part(), "2".into_part()))
+                .is_err()
+        );
         assert_eq!(storage.as_slice().len(), 1);
     }
 
     #[test]
     fn test_inline_zero_capacity() {
         let mut storage = InlinePairs::<0>::default();
-        assert!(storage.try_push((Part::Str("a"), Part::Str("1"))).is_err());
+        assert!(
+            storage
+                .try_push(("a".into_part(), "1".into_part()))
+                .is_err()
+        );
     }
 
     #[test]
