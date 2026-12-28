@@ -4,22 +4,8 @@ name: Rust
 on:
   push:
     branches: [ "main" ]
-    paths:
-      - 'Cargo.toml'
-      - 'Cargo.lock'
-      - 'src/**'
-      - 'crates/**'
-      - 'bins/**'
-      - '.github/workflows/rust.yml'
   pull_request:
     branches: [ "main" ]
-    paths:
-      - 'Cargo.toml'
-      - 'Cargo.lock'
-      - 'src/**'
-      - 'crates/**'
-      - 'bins/**'
-      - '.github/workflows/rust.yml'
 
 env:
   CARGO_TERM_COLOR: always
@@ -38,6 +24,26 @@ jobs:
           persist-credentials: false
       - name: Check format
         run: cargo fmt --check
+      - name: Run clippy
+        run: cargo clippy --all-targets -- -D warnings
+
+  msrv:
+    needs: lint
+    name: Check MSRV
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    env:
+      # Keep in sync with `rust-version` in Cargo.toml.
+      MSRV: "1.87"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install MSRV toolchain
+        run: rustup toolchain install "$MSRV" --profile minimal
+      - name: Check
+        run: cargo "+$MSRV" check --verbose
 
   build:
     needs: lint
@@ -118,4 +124,5 @@ jobs:
         with:
           token: ${{ secrets.CODECOV_TOKEN }}
           files: lcov.info
-          fail_ci_if_error: true
+          # Dependabot and fork PRs do not receive the token.
+          fail_ci_if_error: ${{ env.CODECOV_TOKEN != '' }}
