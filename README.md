@@ -80,7 +80,7 @@ without an allocator, building on `InlinePairs` and rendering into any
 `core::fmt::Write` sink:
 
 ```toml
-query-string-builder = { version = "0.9", default-features = false }
+query-string-builder = { version = "0.10", default-features = false }
 ```
 
 ```rust
